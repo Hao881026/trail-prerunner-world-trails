@@ -1,0 +1,18 @@
+# Puts everything in files/ in a new release, which is where the app downloads from. Run it by hand: Actions > Publish the trail files > Run workflow.
+name: Publish the trail files
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(date -u +%Y%m%d-%H%M)"
+          gh release create "$tag" --draft --title "Trails outside the United States" --notes "© OpenStreetMap contributors, Open Database License 1.0."
+          ls files/*.twb | xargs -n 50 gh release upload "$tag"
+          test "$(gh release view "$tag" --json assets --jq '.assets | length')" = "$(ls files/*.twb | wc -l)"
+          gh release edit "$tag" --draft=false --latest
